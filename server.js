@@ -117,6 +117,30 @@ const server = http.createServer(async (req, res) => {
 
   try {
 
+    if (path === '/register' && method === 'POST') {
+      const { nama, username, password } = await getRequestBody(req);
+
+      if (!nama || !username || !password) {
+        return sendJSON(res, 400, { message: 'Nama, username, dan password wajib diisi' }, {}, origin);
+      }
+
+      const [existing] = await db.query('SELECT id FROM users WHERE username = ?', [username]);
+      if (existing.length > 0) {
+        return sendJSON(res, 409, { message: 'Username sudah digunakan' }, {}, origin);
+      }
+
+      const [result] = await db.query(
+        'INSERT INTO users (nama, username, password) VALUES (?, ?, ?)',
+        [nama, username, password]
+      );
+
+      return sendJSON(res, 201, {
+        success: true,
+        message: 'Registrasi berhasil',
+        id: result.insertId,
+      }, {}, origin);
+    }
+
     if (path === '/login' && method === 'POST') {
       const { username, password } = await getRequestBody(req);
 
